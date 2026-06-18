@@ -1,0 +1,100 @@
+import zipfile
+import os
+import numpy as np
+from PIL import Image
+from sklearn.model_selection import train_test_split
+from sklearn.svm import SVC
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+
+# -----------------------------
+# Step 1: Extract Dataset
+# -----------------------------
+zip_path = "archive (1).zip"
+extract_path = "cats_dogs_dataset"
+
+with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+    zip_ref.extractall(extract_path)
+
+print("Dataset extracted successfully!")
+
+# -----------------------------
+# Step 2: Load Images
+# -----------------------------
+X = []
+y = []
+
+IMG_SIZE = (64, 64)
+
+for label, folder in enumerate(["cat", "dog"]):
+    folder_path = os.path.join(extract_path, folder)
+
+    for file in os.listdir(folder_path):
+
+        if not file.lower().endswith(
+            (".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp")
+        ):
+            continue
+
+        try:
+            img_path = os.path.join(folder_path, file)
+
+            img = Image.open(img_path).convert("RGB")
+            img = img.resize(IMG_SIZE)
+
+            img_array = np.array(img).flatten()
+
+            X.append(img_array)
+            y.append(label)
+
+        except Exception as e:
+            print(f"Skipping {file}: {e}")
+
+X = np.array(X)
+y = np.array(y)
+
+print("Total images loaded:", len(X))
+print("Feature vector size:", X.shape[1])
+
+# -----------------------------
+# Step 3: Train-Test Split
+# -----------------------------
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+# -----------------------------
+# Step 4: Train SVM
+# -----------------------------
+svm_model = SVC(
+    kernel='rbf',
+    C=10,
+    gamma='scale'
+)
+
+svm_model.fit(X_train, y_train)
+
+# -----------------------------
+# Step 5: Predictions
+# -----------------------------
+y_pred = svm_model.predict(X_test)
+
+# -----------------------------
+# Step 6: Evaluation
+# -----------------------------
+accuracy = accuracy_score(y_test, y_pred)
+
+print("\nAccuracy:", round(accuracy * 100, 2), "%")
+
+print("\nClassification Report:")
+print(classification_report(
+    y_test,
+    y_pred,
+    target_names=["Cat", "Dog"]
+))
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, y_pred))
